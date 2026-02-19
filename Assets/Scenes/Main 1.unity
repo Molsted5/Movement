@@ -3583,6 +3583,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: First Person Player Rigidbody
       objectReference: {fileID: 0}
+    - target: {fileID: 7933909185971537183, guid: b63f7f1ec340eae4a8d65837e925db55, type: 3}
+      propertyPath: runSpeed
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 7933909185971537183, guid: b63f7f1ec340eae4a8d65837e925db55, type: 3}
+      propertyPath: gravityScale
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7933909185971537183, guid: b63f7f1ec340eae4a8d65837e925db55, type: 3}
+      propertyPath: maxAcceleration
+      value: 120
+      objectReference: {fileID: 0}
     - target: {fileID: 9221254690879173179, guid: b63f7f1ec340eae4a8d65837e925db55, type: 3}
       propertyPath: m_LinearDamping
       value: 0

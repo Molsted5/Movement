@@ -1,22 +1,20 @@
+using System.Collections;
 using Unity.VisualScripting;
 using UnityEngine;
 
 public class SourceMovementController: MonoBehaviour {
-    public float runSpeed = 10f;
-    public float maxAcceleration = 5f;
-    public float movementScale = 1f;
     public float sensitivity = 2f;
-    public float jumpForce = 12f;
+    public float runSpeed = 10f;
+    public float airSpeed = 5f;
+    public float runAccel = 120f;
+    public float airAccel = 120f;
     public float gravityScale = 2f;
-    public float friction = 5f;
+    public float jumpForce = 12f;
+    //public float friction = 5f;
     public float groundDistance = 0.4f;
     public float sphereRadius = 0.4f;
     public float maxSlopeAngel = 45f;
-    public float acceleration = 10f; // Similar to Unreal's "Acceleration"
-    public float maxSpeed = 5f; // Similar to Unreal's "Max Walk Speed"
-    public float airControlMultiplier = 1.8f;
-    public float noInputFrictionMultiplier = 2f;
-    public bool externalForceActive = false; // Set to true when external forces are active
+
     public LayerMask groundMask;
     public Transform cameraHolderTransform;
     public Transform cameraTransform;
@@ -32,6 +30,7 @@ public class SourceMovementController: MonoBehaviour {
     private Vector3 slopeNormal;
     private bool isGrounded;
     private bool jump;
+    private bool isJumping;
 
     void Start() {
         rb = GetComponent<Rigidbody>();
@@ -43,7 +42,7 @@ public class SourceMovementController: MonoBehaviour {
         CheckGrounded();
 
         // Get mouse input for yaw and pitch
-        mouseX = Input.GetAxis( "Mouse X" ) * sensitivity;
+        mouseX = Input.GetAxis( "Mouse X" ) * sensitivity; //raw?
         mouseY = Input.GetAxis( "Mouse Y" ) * sensitivity;
                 
         // Update yaw and pitch
@@ -61,23 +60,27 @@ public class SourceMovementController: MonoBehaviour {
         moveVertical = Input.GetAxisRaw( "Vertical" );
 
         // Handle jump input
-        if( ( Input.GetButtonDown( "Jump" ) || (Input.GetAxis( "Mouse ScrollWheel" ) < 0 ) ) && isGrounded ) {
+        if( ( Input.GetButtonDown( "Jump" ) || (Input.GetAxis( "Mouse ScrollWheel" ) < 0 ) ) && isGrounded && !isJumping ) {
             jump = true;
         }
     }
 
     void FixedUpdate() {
-        // Calculate wish direction based on input and camera direction
+        // Calculate wish direction based on move input and camera direction
         Vector3 wishDirection = ( cameraHolderTransform.forward * moveVertical + cameraHolderTransform.right * moveHorizontal ).normalized;
 
         // Get current velocity
         Vector3 currentVelocity = rb.linearVelocity;
 
+        // Apply friction using current velocity if not grounded and not jumping
+
         // Project current velocity onto wish direction
         float currentSpeed = Vector3.Dot( currentVelocity, wishDirection );
 
         // Calculate add speed
-        float addSpeed = Mathf.Max( 0, Mathf.Min( runSpeed - currentSpeed, maxAcceleration * Time.fixedDeltaTime ) );
+        float maxSpeed = isGrounded ? runSpeed : airSpeed;
+        float maxAccel = isGrounded ? runAccel : airAccel;
+        float addSpeed = Mathf.Max( 0, Mathf.Min( maxSpeed - currentSpeed, maxAccel * Time.fixedDeltaTime ) );
 
         // Slope adjusted wishDirection
         if( isGrounded ) {
@@ -85,18 +88,16 @@ public class SourceMovementController: MonoBehaviour {
             wishDirection = projectedMove.normalized * wishDirection.magnitude;                                             // scale the projected vector to preserve the original magnitude (if we had accounted for console. Right now wishDir does not)
         }
 
-        // Dynamically adjust movement scale based on grounded/airborne state
-        float adjustedMovementScale = isGrounded ? movementScale : movementScale * airControlMultiplier; // Increase turning in the air
-
         // Calculate and apply the movement force
-        Vector3 force = addSpeed * adjustedMovementScale * wishDirection;
-        rb.AddForce( force, ForceMode.Acceleration );
+        Vector3 force = addSpeed * wishDirection;
+        //rb.AddForce( force, ForceMode.Acceleration );
+        rb.linearVelocity += force;
         
         // Apply jump force
         if( jump ) {
             rb.AddForce( Vector3.up * jumpForce, ForceMode.VelocityChange );
             jump = false;
-            isGrounded = false;
+            StartCoroutine( JumpingCoroutine( 0.15f ) ); // The action of jumping
         }
 
         // Apply custom gravity
@@ -133,4 +134,9 @@ public class SourceMovementController: MonoBehaviour {
         return Vector3.Angle( Vector3.up, normal ) <= maxSlopeAngel;
     }
 
+    IEnumerator JumpingCoroutine( float jumpDuration ) {
+        isJumping = true;
+        yield return new WaitForSeconds( jumpDuration );
+        isJumping = false;
+    }
 }
